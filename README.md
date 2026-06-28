@@ -1,16 +1,73 @@
-# React + Vite
+# TaskBoard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A task management dashboard built with React and Vite. Create, edit, filter, and track tasks with status and priority — all in a clean card-based UI.
 
-Currently, two official plugins are available:
+**Live demo:** [https://taskboard-gray-beta.vercel.app](https://taskboard-gray-beta.vercel.app)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Features
 
-## React Compiler
+- View tasks in a card layout
+- Create, edit, and delete tasks
+- Update task status (pending, in progress, completed)
+- Filter by status and priority
+- Search tasks by title
+- Sample tasks on first load
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech Stack
 
-## Expanding the ESLint configuration
+- [React](https://react.dev/) 19
+- [Vite](https://vite.dev/) 7
+- Mock REST API backed by `localStorage` (no backend required)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Getting Started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) 18+
+
+### Install and run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+### Build for production
+
+```bash
+npm run build
+npm run preview
+```
+
+## Project Structure
+
+```
+src/
+├── components/     # UI components (TaskBoard, TaskCard, TaskForm, etc.)
+├── services/       # Mock API (fetch, create, update, delete tasks)
+├── App.jsx         # App entry
+└── main.jsx        # React root
+```
+
+## Data Storage
+
+Tasks are stored in the browser's `localStorage` under the key `taskboard_tasks`. The mock API in `src/services/api.js` simulates network delays and REST-style endpoints, so the app works offline without a server.
+
+## Deployment
+
+This project is deployed on [Vercel](https://vercel.com). To redeploy:
+
+```bash
+npx vercel deploy --prod --yes --scope rohan-sinha
+```
+
+## Scripts
+
+| Command         | Description              |
+| --------------- | ------------------------ |
+| `npm run dev`   | Start development server |
+| `npm run build` | Build for production     |
+| `npm run preview` | Preview production build |
+| `npm run lint`  | Run ESLint               |
