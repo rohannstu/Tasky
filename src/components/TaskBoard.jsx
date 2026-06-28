@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useAuth } from '../hooks/useAuth';
 import TaskCard from './TaskCard';
 import TaskForm from './TaskForm';
 import TaskFilter from './TaskFilter';
@@ -7,151 +8,102 @@ import Button from './Button';
 import * as api from '../services/api';
 import './TaskBoard.css';
 
-/**
- * TaskBoard Component
- * Main task management dashboard
- * 
- * Features:
- * - View all tasks in a card layout
- * - Create new tasks
- * - Edit existing tasks
- * - Delete tasks
- * - Change task status
- * - Filter by status and priority
- * - Search tasks by title
- */
-function TaskBoard() {
-  // Tasks state
+function TaskBoard({ onLogout }) {
+  const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-
-  // Modal state
   const [showModal, setShowModal] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
-
-  // Filter state
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Load tasks on mount
-  useEffect(() => {
-    loadTasks();
-  }, []);
+  const token = typeof window !== 'undefined' ? localStorage.getItem('taskboard_token') : '';
 
-  // Fetch tasks from API
-  const loadTasks = async () => {
+  const loadTasks = useCallback(async () => {
     setIsLoading(true);
     setError('');
     try {
-      const data = await api.fetchTasks();
+      const data = await api.fetchTasks(token);
       setTasks(data);
-    } catch (err) {
+    } catch {
       setError('Failed to load tasks. Please try again.');
-      console.error('Error loading tasks:', err);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [token]);
 
-  // Create new task
+  useEffect(() => {
+    if (token) loadTasks();
+  }, [token, loadTasks]);
+
   const handleCreateTask = async (taskData) => {
     try {
-      const newTask = await api.createTask(taskData);
+      const newTask = await api.createTask(token, taskData);
       setTasks((prev) => [...prev, newTask]);
       setShowModal(false);
-    } catch (err) {
+    } catch {
       setError('Failed to create task. Please try again.');
-      console.error('Error creating task:', err);
     }
   };
 
-  // Update existing task
   const handleUpdateTask = async (taskData) => {
     if (!editingTask) return;
-    
     try {
-      const updated = await api.updateTask(editingTask.id, taskData);
-      setTasks((prev) => 
-        prev.map((t) => (t.id === editingTask.id ? updated : t))
-      );
+      const updated = await api.updateTask(token, editingTask.id, taskData);
+      setTasks((prev) => prev.map((t) => (t.id === editingTask.id ? updated : t)));
       setShowModal(false);
       setEditingTask(null);
-    } catch (err) {
+    } catch {
       setError('Failed to update task. Please try again.');
-      console.error('Error updating task:', err);
     }
   };
 
-  // Delete task
   const handleDeleteTask = async (taskId) => {
-    // Confirm before deleting
-    if (!window.confirm('Are you sure you want to delete this task?')) {
-      return;
-    }
-    
+    if (!window.confirm('Are you sure you want to delete this task?')) return;
     try {
-      await api.deleteTask(taskId);
+      await api.deleteTask(token, taskId);
       setTasks((prev) => prev.filter((t) => t.id !== taskId));
-    } catch (err) {
+    } catch {
       setError('Failed to delete task. Please try again.');
-      console.error('Error deleting task:', err);
     }
   };
 
-  // Change task status
   const handleStatusChange = async (taskId, newStatus) => {
     try {
-      const updated = await api.updateTaskStatus(taskId, newStatus);
-      setTasks((prev) => 
-        prev.map((t) => (t.id === taskId ? updated : t))
-      );
-    } catch (err) {
+      const updated = await api.updateTaskStatus(token, taskId, newStatus);
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+    } catch {
       setError('Failed to update status. Please try again.');
-      console.error('Error updating status:', err);
     }
   };
 
-  // Open modal for creating new task
   const handleOpenCreateModal = () => {
     setEditingTask(null);
     setShowModal(true);
   };
 
-  // Open modal for editing task
   const handleEditTask = (task) => {
     setEditingTask(task);
     setShowModal(true);
   };
 
-  // Close modal
   const handleCloseModal = () => {
     setShowModal(false);
     setEditingTask(null);
   };
 
-  // Clear all filters
   const handleClearFilters = () => {
     setStatusFilter('all');
     setPriorityFilter('all');
     setSearchQuery('');
   };
 
-  // Filter and search tasks
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
-      // Status filter
-      if (statusFilter !== 'all' && task.status !== statusFilter) {
-        return false;
-      }
-      
-      // Priority filter
-      if (priorityFilter !== 'all' && task.priority !== priorityFilter) {
-        return false;
-      }
-      
-      // Search query
+      if (statusFilter !== 'all' && task.status !== statusFilter) return false;
+      if (priorityFilter !== 'all' && task.priority !== priorityFilter) return false;
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         return (
@@ -159,12 +111,10 @@ function TaskBoard() {
           task.description?.toLowerCase().includes(query)
         );
       }
-      
       return true;
     });
   }, [tasks, statusFilter, priorityFilter, searchQuery]);
 
-  // Calculate task statistics
   const stats = useMemo(() => ({
     total: tasks.length,
     pending: tasks.filter((t) => t.status === 'pending').length,
@@ -172,7 +122,6 @@ function TaskBoard() {
     completed: tasks.filter((t) => t.status === 'completed').length
   }), [tasks]);
 
-  // Render loading state
   if (isLoading) {
     return (
       <div className="taskboard-loading">
@@ -184,14 +133,12 @@ function TaskBoard() {
 
   return (
     <div className="taskboard">
-      {/* Header */}
       <header className="taskboard-header">
         <div className="header-title">
           <h1>📋 TaskBoard</h1>
-          <p className="header-subtitle">Manage your tasks efficiently</p>
+          <p className="header-subtitle">Welcome, {user?.name}</p>
         </div>
-        
-        {/* Stats */}
+
         <div className="header-stats">
           <div className="stat-item">
             <span className="stat-value">{stats.total}</span>
@@ -211,13 +158,16 @@ function TaskBoard() {
           </div>
         </div>
 
-        {/* Add Task Button */}
-        <Button variant="primary" onClick={handleOpenCreateModal}>
-          + Add Task
-        </Button>
+        <div className="header-actions">
+          <Button variant="primary" onClick={handleOpenCreateModal}>
+            + Add Task
+          </Button>
+          <Button variant="secondary" onClick={onLogout}>
+            Logout
+          </Button>
+        </div>
       </header>
 
-      {/* Error message */}
       {error && (
         <div className="taskboard-error">
           <p>{error}</p>
@@ -225,7 +175,6 @@ function TaskBoard() {
         </div>
       )}
 
-      {/* Filters */}
       <TaskFilter
         statusFilter={statusFilter}
         priorityFilter={priorityFilter}
@@ -236,7 +185,6 @@ function TaskBoard() {
         onClearFilters={handleClearFilters}
       />
 
-      {/* Task Grid */}
       <div className="task-grid">
         {filteredTasks.length > 0 ? (
           filteredTasks.map((task) => (
@@ -266,7 +214,6 @@ function TaskBoard() {
         )}
       </div>
 
-      {/* Modal for Create/Edit */}
       <Modal
         isOpen={showModal}
         onClose={handleCloseModal}

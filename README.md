@@ -1,23 +1,25 @@
 # TaskBoard
 
-A task management dashboard built with React and Vite. Create, edit, filter, and track tasks with status and priority — all in a clean card-based UI.
+A full-stack task management dashboard. Create, edit, filter, and track tasks with status and priority — with secure user authentication and a clean, card-based UI.
 
-**Live demo:** [https://taskboard-gray-beta.vercel.app](https://taskboard-gray-beta.vercel.app)
 
 ## Features
 
-- View tasks in a card layout
+- User registration and login with JWT authentication
+- View tasks in a card layout personalized per user
 - Create, edit, and delete tasks
 - Update task status (pending, in progress, completed)
 - Filter by status and priority
 - Search tasks by title
-- Sample tasks on first load
+- Password hashing with bcrypt
 
 ## Tech Stack
 
-- [React](https://react.dev/) 19
-- [Vite](https://vite.dev/) 7
-- Mock REST API backed by `localStorage` (no backend required)
+- [React](https://react.dev/) 19 — Frontend UI
+- [Vite](https://vite.dev/) 7 — Build tooling
+- [Node.js](https://nodejs.org/) + [Express](https://expressjs.com/) — REST API backend
+- [JWT](https://jwt.io/) + [bcrypt](https://github.com/kelektiv/node.bcrypt.js) — Authentication & password security
+- PostgreSQL schema designed in `docs/schema.sql`
 
 ## Getting Started
 
@@ -29,10 +31,17 @@ A task management dashboard built with React and Vite. Create, edit, filter, and
 
 ```bash
 npm install
-npm run dev
+npm run dev:all
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+- Frontend: [http://localhost:5173](http://localhost:5173)
+- Backend API: [http://localhost:3001](http://localhost:3001)
+
+### Run backend only
+
+```bash
+npm run server
+```
 
 ### Build for production
 
@@ -45,29 +54,37 @@ npm run preview
 
 ```
 src/
-├── components/     # UI components (TaskBoard, TaskCard, TaskForm, etc.)
-├── services/       # Mock API (fetch, create, update, delete tasks)
+├── components/     # UI components (TaskBoard, TaskCard, TaskForm, Auth, etc.)
+├── context/        # React Context for auth state
+├── hooks/          # Custom hooks (useAuth)
+├── services/       # API client (fetch, auth, task CRUD)
 ├── App.jsx         # App entry
 └── main.jsx        # React root
+
+backend/
+├── routes/         # API routes (auth, tasks)
+├── middleware/     # JWT auth middleware
+├── utils/          # bcrypt password hashing, JWT signing
+├── data/           # File-based data store (users, tasks)
+└── server.cjs      # Express server entry
+
+docs/
+└── schema.sql      # PostgreSQL schema design
 ```
 
 ## Data Storage
 
-Tasks are stored in the browser's `localStorage` under the key `taskboard_tasks`. The mock API in `src/services/api.js` simulates network delays and REST-style endpoints, so the app works offline without a server.
+The app uses a file-based store (`backend/data/tasks.json`, `backend/data/users.json`) for simplicity. Passwords are hashed with bcrypt before storage. The schema in `docs/schema.sql` shows the intended PostgreSQL design for production deployment.
 
-## Deployment
-
-This project is deployed on [Vercel](https://vercel.com). To redeploy:
-
-```bash
-npx vercel deploy --prod --yes --scope rohan-sinha
 ```
 
 ## Scripts
 
-| Command         | Description              |
-| --------------- | ------------------------ |
-| `npm run dev`   | Start development server |
-| `npm run build` | Build for production     |
-| `npm run preview` | Preview production build |
-| `npm run lint`  | Run ESLint               |
+| Command         | Description                      |
+| --------------- | -------------------------------- |
+| `npm run dev`   | Start frontend dev server        |
+| `npm run server`| Start backend API server         |
+| `npm run dev:all` | Start both frontend and backend |
+| `npm run build` | Build for production             |
+| `npm run preview` | Preview production build       |
+| `npm run lint`  | Run ESLint                       |
